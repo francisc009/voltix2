@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VOLTIX · Iniciar sesión</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="icon" href="/static/img/logo.svg">
+<link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+<div class="bgfx"><i class="g1"></i><i class="g2"></i><i class="g3"></i><div class="gr"></div></div>
+<div class="login">
+  <section class="lhero">
+    <svg class="circ" preserveAspectRatio="none" viewBox="0 0 650 780" aria-hidden="true">
+      <g>
+        <path class="base" d="M100 105 H260 V205 H390"/><path d="M100 105 H260 V205 H390"/>
+        <path class="base" d="M390 205 V140 H650"/><path d="M390 205 V140 H650" style="animation-delay:-1s"/>
+        <path class="base" d="M0 645 H200 V582 H350 V690 H650"/><path d="M0 645 H200 V582 H350 V690 H650" style="animation-delay:-.5s"/>
+        <path class="base" d="M0 700 H135 V745 H460 V646 H650"/><path d="M0 700 H135 V745 H460 V646 H650" style="animation-delay:-2s"/>
+        <circle cx="100" cy="105" r="7"/><circle cx="390" cy="205" r="7"/><circle cx="200" cy="582" r="7"/><circle cx="350" cy="690" r="7"/><circle cx="460" cy="646" r="7"/>
+      </g>
+    </svg>
+    <svg class="lg" viewBox="0 0 120 124" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="VOLTIX"><circle cx="60" cy="64" r="44" fill="#B2F601" opacity=".08"/><path class="ring" d="M24 88 A46 46 0 1 1 98 92" fill="none" stroke="#62C0F6" stroke-width="7" stroke-linecap="round"/><polygon points="72,4 32,68 56,68 42,120 90,50 64,50" fill="#B2F601"/><g transform="rotate(38 96 100)"><rect x="86" y="94" width="18" height="11" rx="3" fill="#B2F601"/><rect x="90" y="88" width="3" height="7" fill="#B2F601"/><rect x="97" y="88" width="3" height="7" fill="#B2F601"/></g></svg>
+    <p>Materiales Eléctricos de Villa S.A. de C.V.</p>
+    <h2>Bienvenido a nuestro <em>sistema de inventario</em></h2>
+    <div class="bar"></div>
+  </section>
+  <section class="lform">
+    <form id="f" autocomplete="on">
+      <h1>Iniciar sesión</h1>
+      <p style="color:var(--muted);margin-top:6px">Ingresa tus datos para acceder al sistema.</p>
+      <div class="err" id="err"><i>!</i><div><b>Usuario o contraseña incorrectos.</b><br><span id="errm">Verifica tus datos e inténtalo de nuevo.</span></div></div>
+      <label class="f" for="u">Nombre de usuario</label>
+      <input id="u" name="usuario" placeholder="jlopez" required autofocus>
+      <label class="f" for="p">Contraseña</label>
+      <div class="pw"><input id="p" name="password" type="password" placeholder="••••••••" required><button type="button" id="show">Mostrar</button></div>
+      <div class="lrow"><label><input type="checkbox" id="rem" checked> Recordar usuario</label><a href="#" id="forgot"><b>¿Olvidaste tu contraseña?</b></a></div>
+      <button class="btn block" id="go" style="padding:15px;font-size:16px">Ingresar</button>
+    </form>
+  </section>
+</div>
+<div class="lfoot"><span>System-VOLTIX-MET / Materiales Eléctricos de Villa S.A. de C.V.</span><span>© 2026 Todos los derechos reservados</span><span>Versión 1.0.0</span></div>
+<script>
+const $=s=>document.querySelector(s);
+$('#show').onclick=()=>{const p=$('#p');const h=p.type==='password';p.type=h?'text':'password';$('#show').textContent=h?'Ocultar':'Mostrar'};
+$('#forgot').onclick=e=>{e.preventDefault();alert('Pide a un administrador que restablezca tu contraseña desde el módulo Usuarios.')};
+if(localStorage.getItem('voltix_user'))$('#u').value=localStorage.getItem('voltix_user');
+document.addEventListener('click',e=>{const b=e.target.closest('.btn');if(!b)return;const r=document.createElement('span');const k=b.getBoundingClientRect(),s=Math.max(k.width,k.height);r.className='ripple';r.style.cssText=`width:${s}px;height:${s}px;left:${e.clientX-k.left-s/2}px;top:${e.clientY-k.top-s/2}px`;b.appendChild(r);setTimeout(()=>r.remove(),600)});
+$('#f').onsubmit=async e=>{
+  e.preventDefault();const b=$('#go'),er=$('#err');er.classList.remove('show');
+  b.disabled=true;b.innerHTML='<span class="spin"></span>Verificando…';
+  try{
+    const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({usuario:$('#u').value,password:$('#p').value,recordar:$('#rem').checked})});
+    if(!r.ok){const j=await r.json().catch(()=>({}));throw j.error||'Usuario o contraseña incorrectos.'}
+    $('#rem').checked?localStorage.setItem('voltix_user',$('#u').value):localStorage.removeItem('voltix_user');
+    document.body.style.transition='opacity .4s';document.body.style.opacity=0;setTimeout(()=>location='/',380);
+  }catch(m){const t=typeof m==='string'?m:'No se pudo conectar con el servidor. Revisa que la ventana negra siga abierta.';const lock=/Demasiados/.test(t);er.querySelector('b').textContent=t;$('#errm').textContent=lock?'Espera unos minutos o reinicia el programa.':(typeof m==='string'?'Verifica tus datos e inténtalo de nuevo.':'');void er.offsetWidth;er.classList.add('show');b.disabled=false;b.textContent='Ingresar'}
+};
+</script>
+</body>
+</html>

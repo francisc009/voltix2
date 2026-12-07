@@ -1,0 +1,170 @@
+-- =============================================
+-- VOLTIX - ESQUEMA SQLITE
+-- Motor: SQLite
+-- Codificacion: UTF-8
+-- =============================================
+
+-- =============================================
+-- 1. TABLA USUARIOS
+-- =============================================
+
+CREATE TABLE IF NOT EXISTS usuarios (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nombre VARCHAR(120) NOT NULL,
+    usuario VARCHAR(40) NOT NULL UNIQUE,
+    correo VARCHAR(120) NOT NULL DEFAULT '',
+    rol VARCHAR(40) NOT NULL DEFAULT 'Consulta',
+    estado TEXT CHECK (estado IN ('Activo','Inactivo')) NOT NULL DEFAULT 'Activo',
+    password_hash VARCHAR(255) NOT NULL,
+    registro DATE NOT NULL DEFAULT ((date('now', 'localtime')))
+);
+
+-- =============================================
+-- 2. TABLA PERMISOS
+-- =============================================
+
+CREATE TABLE IF NOT EXISTS permisos (
+    rol VARCHAR(40) NOT NULL,
+    modulo VARCHAR(40) NOT NULL,
+    ver INTEGER NOT NULL DEFAULT 0,
+    editar INTEGER NOT NULL DEFAULT 0,
+
+    PRIMARY KEY (rol, modulo),
+
+    CHECK (ver IN (0,1)),
+    CHECK (editar IN (0,1))
+);
+
+-- =============================================
+-- 3. TABLA PROVEEDORES
+-- =============================================
+
+CREATE TABLE IF NOT EXISTS proveedores (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    empresa VARCHAR(150) NOT NULL,
+    contacto VARCHAR(120) DEFAULT '',
+    telefono VARCHAR(40) DEFAULT '',
+    correo VARCHAR(120) DEFAULT '',
+    direccion VARCHAR(255) DEFAULT '',
+    estado TEXT CHECK (estado IN ('Activo','Inactivo')) NOT NULL DEFAULT 'Activo'
+);
+
+-- =============================================
+-- 4. TABLA PRODUCTOS
+-- =============================================
+
+CREATE TABLE IF NOT EXISTS productos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    codigo VARCHAR(20) NOT NULL UNIQUE,
+    nombre VARCHAR(150) NOT NULL,
+    categoria VARCHAR(80) NOT NULL,
+    marca VARCHAR(80) DEFAULT '',
+    proveedor_id INTEGER NULL,
+    existencias INTEGER NOT NULL DEFAULT 0,
+    unidad VARCHAR(20) NOT NULL DEFAULT 'pza',
+    minimo INTEGER NOT NULL DEFAULT 10,
+    ubicacion VARCHAR(40) DEFAULT '',
+    activo INTEGER NOT NULL DEFAULT 1,
+
+    CONSTRAINT fk_prod_prov
+        FOREIGN KEY (proveedor_id)
+        REFERENCES proveedores(id)
+        ON DELETE SET NULL,
+
+    CHECK (existencias >= 0),
+    CHECK (minimo >= 0),
+    CHECK (activo IN (0,1))
+);
+
+-- =============================================
+-- 5. TABLA ENTRADAS
+-- =============================================
+
+CREATE TABLE IF NOT EXISTS entradas (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    folio VARCHAR(20) NULL,
+    producto_id INTEGER NOT NULL,
+    proveedor_id INTEGER NULL,
+    cantidad INTEGER NOT NULL,
+    fecha DATE NOT NULL,
+    usuario_id INTEGER NULL,
+    observaciones VARCHAR(255) DEFAULT '',
+    creado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_ent_prod
+        FOREIGN KEY (producto_id)
+        REFERENCES productos(id),
+
+    CONSTRAINT fk_ent_prov
+        FOREIGN KEY (proveedor_id)
+        REFERENCES proveedores(id)
+        ON DELETE SET NULL,
+
+    CONSTRAINT fk_ent_user
+        FOREIGN KEY (usuario_id)
+        REFERENCES usuarios(id)
+        ON DELETE SET NULL,
+
+    CHECK (cantidad > 0)
+);
+
+-- =============================================
+-- 6. TABLA SALIDAS
+-- =============================================
+
+CREATE TABLE IF NOT EXISTS salidas (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    folio VARCHAR(20) NULL,
+    producto_id INTEGER NOT NULL,
+    cantidad INTEGER NOT NULL,
+    restante INTEGER NOT NULL,
+    motivo VARCHAR(80) NOT NULL,
+    fecha DATE NOT NULL,
+    usuario_id INTEGER NULL,
+    observaciones VARCHAR(255) DEFAULT '',
+    creado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_sal_prod
+        FOREIGN KEY (producto_id)
+        REFERENCES productos(id),
+
+    CONSTRAINT fk_sal_user
+        FOREIGN KEY (usuario_id)
+        REFERENCES usuarios(id)
+        ON DELETE SET NULL,
+
+    CHECK (cantidad > 0),
+    CHECK (restante >= 0)
+);
+
+-- =============================================
+-- 7. TABLA CONFIGURACION
+-- =============================================
+
+CREATE TABLE IF NOT EXISTS config (
+    clave VARCHAR(60) PRIMARY KEY,
+    valor TEXT
+);
+
+-- =============================================
+-- 8. TABLA HISTORIAL
+-- =============================================
+
+CREATE TABLE IF NOT EXISTS historial (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    fecha_hora DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    usuario_id INTEGER NULL,
+    usuario VARCHAR(60) NOT NULL DEFAULT 'sistema',
+    accion VARCHAR(30) NOT NULL,
+    entidad VARCHAR(30) NOT NULL,
+    entidad_id INTEGER NULL,
+    producto_id INTEGER NULL,
+    proveedor_id INTEGER NULL,
+    referencia VARCHAR(255) NOT NULL DEFAULT '',
+    detalle TEXT NOT NULL,
+    cambios TEXT NULL
+);
+
+-- =============================================
+-- FIN DEL ESQUEMA VOLTIX
+-- =============================================
